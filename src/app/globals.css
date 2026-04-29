@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+:root {
+  --brand: #7C3AED;
+  --brand-light: #A78BFA;
+  --brand-dark: #5B21B6;
+  --bg: #FAFAFA;
+  --fg: #0F172A;
+  --muted: #64748B;
+  --card: #FFFFFF;
+  --border: #E2E8F0;
+}
+
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #7C3AED, #EC4899);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(124, 58, 237, 0.1);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(124, 58, 237, 0.2); }
+  50% { box-shadow: 0 0 40px rgba(124, 58, 237, 0.4); }
+}

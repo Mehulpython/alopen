@@ -1,0 +1,321 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ALOPEN — Universal Identity Hub
+// Database Schema
+// ═══════════════════════════════════════════════════════════════
+
+// ─── User Accounts ──────────────────────────────────────────
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  username      String    @unique
+  passwordHash  String
+  displayName   String?
+  avatarUrl     String?
+  masterKeySalt String    // Salt for deriving the vault encryption key
+  publicKey     String?   // For future E2E encryption
+  encryptedKey  String?   // Vault key encrypted with master password
+
+  // Subscription
+  plan          Plan      @default(FREE)
+  stripeCustomerId String? @unique
+  currentPeriodEnd DateTime?
+
+  // Email aliases
+  aliasDomain   String?   // User's custom domain for aliases
+
+  // Settings
+  autoFillEnabled   Boolean @default(true)
+  autoSubmitEnabled Boolean @default(false)
+  biometricEnabled  Boolean @default(false)
+  darkMode          Boolean @default(false)
+
+  // Timestamps
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastLoginAt   DateTime?
+  emailVerified Boolean   @default(false)
+
+  // Relations
+  vault         Vault[]
+  credentials  Credential[]
+  emailAliases  EmailAlias[]
+  sessions      Session[]
+  auditLogs     AuditLog[]
+  teamMemberships TeamMember[]
+  sharedWithMe  SharedCredential[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  device    String?
+  browser   String?
+  ipAddress String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ─── Vault & Credentials ────────────────────────────────────
+
+model Vault {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String   @default("Personal")
+  icon        String?
+  color       String?
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentials Credential[]
+
+  @@index([userId])
+  @@map("vaults")
+}
+
+model Credential {
+  id              String   @id @default(uuid())
+  vaultId         String
+  userId          String
+
+  // Site info
+  siteName        String
+  siteUrl         String
+  siteIconUrl     String?
+  siteCategory    String?   // "social", "shopping", "finance", "dev", etc.
+
+  // Credentials (AES-256 encrypted)
+  username        String    // Encrypted
+  password        String    // Encrypted
+  email           String?   // Encrypted
+  emailAliasId    String?   // Link to email alias used
+  notes           String?   // Encrypted
+
+  // Login metadata
+  loginPageUrl    String?   // URL of the login page
+  autofillEnabled Boolean   @default(true)
+  lastUsedAt      DateTime?
+  useCount        Int       @default(0)
+
+  // Security
+  strength        Int       @default(0)  // 0-100 password strength score
+  isCompromised   Boolean   @default(false)
+  lastCheckedAt   DateTime?
+
+  // Timestamps
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  vault           Vault     @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailAlias      EmailAlias? @relation(fields: [emailAliasId], references: [id])
+  sharedFrom      SharedCredential[]
+
+  @@index([vaultId])
+  @@index([userId])
+  @@index([siteUrl])
+  @@map("credentials")
+}
+
+// ─── Email Aliases ───────────────────────────────────────────
+
+model EmailAlias {
+  id          String   @id @default(uuid())
+  userId      String
+  alias       String   @unique  // e.g., "mehul.netflix@alopen.io"
+  domain      String             // e.g., "alopen.io"
+  forwardTo   String             // User's real email
+  siteName    String?            // Which site this alias is for
+  siteUrl     String?
+  isActive    Boolean  @default(true)
+  emailsReceived Int    @default(0)
+  lastEmailAt DateTime?
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentials Credential[]
+
+  @@index([userId])
+  @@index([alias])
+  @@map("email_aliases")
+}
+
+// ─── Sharing ─────────────────────────────────────────────────
+
+model SharedCredential {
+  id             String   @id @default(uuid())
+  credentialId   String
+  sharedByUserId String
+  sharedWithUserId String
+  permission     SharePermission @default(READ)
+  expiresAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  credential     Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  sharedWith     User       @relation(fields: [sharedWithUserId], references: [id], onDelete: Cascade)
+
+  @@index([sharedWithUserId])
+  @@map("shared_credentials")
+}
+
+// ─── Teams / Enterprise ─────────────────────────────────────
+
+model Team {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  plan        TeamPlan @default(STARTER)
+  ownerId     String
+  maxMembers  Int      @default(10)
+  ssoEnabled  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     TeamMember[]
+  vaults      TeamVault[]
+
+  @@map("teams")
+}
+
+model TeamMember {
+  id       String       @id @default(uuid())
+  teamId   String
+  userId   String
+  role     TeamRole     @default(MEMBER)
+  joinedAt DateTime     @default(now())
+
+  team     Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@map("team_members")
+}
+
+model TeamVault {
+  id          String   @id @default(uuid())
+  teamId      String
+  name        String
+  createdAt   DateTime @default(now())
+
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  credentials TeamCredential[]
+
+  @@map("team_vaults")
+}
+
+model TeamCredential {
+  id              String   @id @default(uuid())
+  teamVaultId     String
+  siteName        String
+  siteUrl         String
+  username        String   // Encrypted
+  password        String   // Encrypted
+  notes           String?
+  addedBy         String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  teamVault       TeamVault @relation(fields: [teamVaultId], references: [id], onDelete: Cascade)
+
+  @@map("team_credentials")
+}
+
+// ─── Audit Log ───────────────────────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String   // "login", "credential.created", "credential.used", etc.
+  resource  String?  // What was affected
+  metadata  Json?    // Additional context
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ─── Email Verification ─────────────────────────────────────
+
+model EmailVerification {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  type      VerificationType @default(SIGNUP)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email, code])
+  @@map("email_verifications")
+}
+
+// ─── Password Reset ─────────────────────────────────────────
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("password_resets")
+}
+
+// ─── Enums ───────────────────────────────────────────────────
+
+enum Plan {
+  FREE
+  PRO
+  FAMILY
+  BUSINESS
+}
+
+enum TeamPlan {
+  STARTER
+  BUSINESS
+  ENTERPRISE
+}
+
+enum TeamRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum SharePermission {
+  READ
+  WRITE
+  ADMIN
+}
+
+enum VerificationType {
+  SIGNUP
+  LOGIN
+  PASSWORD_RESET
+  EMAIL_CHANGE
+}
