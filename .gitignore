@@ -6,3 +6,4 @@ src/generated/
 *.db-journal
 test-results/
 playwright-report/
+extension/dist/

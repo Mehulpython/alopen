@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alopen</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- Auth Gate — shown when not logged in -->
+  <div id="auth-view" class="view">
+    <div class="logo-container">
+      <div class="logo">🔑</div>
+      <h1 class="app-name">Alopen</h1>
+      <p class="app-tagline">Universal Identity Hub</p>
+    </div>
+
+    <!-- Login Form -->
+    <div id="login-form" class="form-section">
+      <div class="input-group">
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="input-group">
+        <label for="login-password">Master Password</label>
+        <div class="password-wrapper">
+          <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
+          <button class="toggle-password" data-target="login-password" title="Show password">👁</button>
+        </div>
+      </div>
+      <button id="login-btn" class="btn btn-primary">Log In</button>
+      <p class="switch-form">
+        Don't have an account? <a href="#" id="show-signup">Sign up</a>
+      </p>
+    </div>
+
+    <!-- Signup Form -->
+    <div id="signup-form" class="form-section hidden">
+      <div class="input-group">
+        <label for="signup-email">Email</label>
+        <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="input-group">
+        <label for="signup-username">Username</label>
+        <input type="text" id="signup-username" placeholder="Choose a username" autocomplete="username">
+      </div>
+      <div class="input-group">
+        <label for="signup-password">Master Password</label>
+        <div class="password-wrapper">
+          <input type="password" id="signup-password" placeholder="Create a strong password" autocomplete="new-password">
+          <button class="toggle-password" data-target="signup-password" title="Show password">👁</button>
+        </div>
+        <div class="strength-bar" id="strength-bar">
+          <div class="strength-fill" id="strength-fill"></div>
+        </div>
+        <span class="strength-text" id="strength-text"></span>
+      </div>
+      <div class="input-group">
+        <label for="signup-confirm">Confirm Password</label>
+        <input type="password" id="signup-confirm" placeholder="Confirm your password" autocomplete="new-password">
+      </div>
+      <button id="signup-btn" class="btn btn-primary">Create Account</button>
+      <p class="switch-form">
+        Already have an account? <a href="#" id="show-login">Log in</a>
+      </p>
+    </div>
+
+    <div id="auth-error" class="error-msg hidden"></div>
+  </div>
+
+  <!-- Main Dashboard — shown when logged in -->
+  <div id="dashboard-view" class="view hidden">
+    <header class="dash-header">
+      <div class="dash-header-left">
+        <div class="logo-small">🔑</div>
+        <div>
+          <div class="dash-title">Alopen</div>
+          <div class="dash-user" id="user-email">Loading...</div>
+        </div>
+      </div>
+      <button id="logout-btn" class="btn-icon" title="Log out">🚪</button>
+    </header>
+
+    <!-- Current Site Section -->
+    <section class="section">
+      <div class="section-header">
+        <h2 id="current-site">Detecting site...</h2>
+        <span class="badge" id="form-status">Scanning</span>
+      </div>
+      <div id="site-actions" class="action-buttons">
+        <button id="generate-btn" class="btn btn-primary">
+          <span class="btn-icon-left">⚡</span>
+          Generate & Fill
+        </button>
+        <button id="save-btn" class="btn btn-secondary">
+          <span class="btn-icon-left">💾</span>
+          Save Current
+        </button>
+      </div>
+      <div id="site-credentials" class="credentials-list"></div>
+    </section>
+
+    <!-- Generated Credentials Preview -->
+    <section id="generated-section" class="section hidden">
+      <h3>Generated Credentials</h3>
+      <div class="cred-card" id="generated-card">
+        <div class="cred-row">
+          <span class="cred-label">Email</span>
+          <code class="cred-value" id="gen-email">-</code>
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">Username</span>
+          <code class="cred-value" id="gen-username">-</code>
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">Password</span>
+          <code class="cred-value cred-password" id="gen-password">-</code>
+        </div>
+      </div>
+      <div class="action-buttons">
+        <button id="copy-all-btn" class="btn btn-secondary">
+          <span class="btn-icon-left">📋</span>
+          Copy All
+        </button>
+        <button id="use-btn" class="btn btn-primary">
+          <span class="btn-icon-left">✨</span>
+          Fill Into Page
+        </button>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="section stats-section">
+      <div class="stat-grid">
+        <div class="stat">
+          <span class="stat-value" id="stat-generated">0</span>
+          <span class="stat-label">Generated</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="stat-filled">0</span>
+          <span class="stat-label">Filled</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value" id="stat-logins">0</span>
+          <span class="stat-label">Auto-Logins</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="dash-footer">
+      <button id="settings-btn" class="btn-text">⚙️ Settings</button>
+      <a href="http://localhost:3000/dashboard" target="_blank" class="btn-text">🏠 Open Vault</a>
+    </footer>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loading" class="loading hidden">
+    <div class="spinner"></div>
+  </div>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

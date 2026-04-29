@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { authenticateRequest } from '@/lib/auth';
+import { decrypt } from '@/lib/crypto';
 
 /**
  * GET /api/v1/credentials/list
- * List all credentials for the authenticated user
- * Query params: ?search=&category=&sort=
+ * List all credentials for the authenticated user (decrypted)
+ * Query params: ?search=&category=
  */
 export async function GET(request: NextRequest) {
   const auth = await authenticateRequest(request);
@@ -25,7 +26,6 @@ export async function GET(request: NextRequest) {
     where.OR = [
       { siteName: { contains: search, mode: 'insensitive' } },
       { siteUrl: { contains: search, mode: 'insensitive' } },
-      { username: { contains: search, mode: 'insensitive' } },
     ];
   }
 
@@ -42,29 +42,64 @@ export async function GET(request: NextRequest) {
       siteIconUrl: true,
       siteCategory: true,
       username: true,
+      password: true,
       email: true,
       strength: true,
       lastUsedAt: true,
       useCount: true,
       autofillEnabled: true,
+      isCompromised: true,
       createdAt: true,
       updatedAt: true,
     },
     orderBy: { updatedAt: 'desc' },
   });
 
-  // Stats
-  const totalSites = await prisma.credential.count({ where: { userId: auth.user.id } });
-  const weakPasswords = await prisma.credential.count({
-    where: { userId: auth.user.id, strength: { lt: 50 } },
+  // Decrypt all credential fields
+  const decrypted = credentials.map((cred) => {
+    try {
+      return {
+        ...cred,
+        username: decrypt(cred.username),
+        password: decrypt(cred.password),
+        email: cred.email ? decrypt(cred.email) : null,
+      };
+    } catch {
+      // If decryption fails, return masked
+      return {
+        ...cred,
+        username: '[encrypted]',
+        password: '[encrypted]',
+        email: null,
+      };
+    }
   });
 
+  // Stats
+  const totalSites = credentials.length;
+  const weakPasswords = credentials.filter((c) => c.strength < 50).length;
+  const compromised = credentials.filter((c) => c.isCompromised).length;
+
+  // Detect reused passwords (compare decrypted)
+  const passwordCounts = new Map<string, number>();
+  for (const c of decrypted) {
+    if (c.password !== '[encrypted]') {
+      passwordCounts.set(c.password, (passwordCounts.get(c.password) || 0) + 1);
+    }
+  }
+  const reusedPasswords = [...passwordCounts.values()].filter((v) => v > 1).length;
+
   return NextResponse.json({
-    credentials,
+    credentials: decrypted,
     stats: {
       totalSites,
       weakPasswords,
       strongPasswords: totalSites - weakPasswords,
+      compromised,
+      reusedPasswords,
+      healthScore: Math.max(0, Math.round(
+        ((totalSites - weakPasswords * 2 - compromised * 3 - reusedPasswords * 2) / Math.max(totalSites, 1)) * 100
+      )),
     },
   });
 }

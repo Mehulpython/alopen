@@ -1,0 +1,54 @@
+{
+  "manifest_version": 2,
+  "name": "Alopen — Universal Identity Hub",
+  "version": "1.0.0",
+  "description": "Auto-generate credentials, fill signup forms, and log in to any website instantly.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "<all_urls>",
+    "alarms",
+    "notifications"
+  ],
+  "background": {
+    "scripts": ["src/background/service-worker.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content/detector.js", "src/content/autofill.js"],
+      "css": ["src/content/overlay.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    "src/content/overlay.css",
+    "icons/*"
+  ],
+  "content_security_policy": "script-src 'self'; object-src 'self'",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "alopen@alopen.io",
+      "strict_min_version": "109.0"
+    }
+  }
+}

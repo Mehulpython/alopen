@@ -1,36 +1,122 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Alopen — One Identity for Every Website
+
+Universal identity hub that auto-generates credentials and logs you in everywhere.
+
+## What It Does
+
+- **Auto-signup**: Visit any signup page → Alopen generates username, password, fills the form
+- **Auto-login**: Detects login forms, fills saved credentials, optional auto-submit
+- **Encrypted vault**: AES-256-GCM encryption for all stored credentials
+- **Browser extension**: Chrome (Manifest V3) + Firefox (Manifest V2)
+- **Health score**: Password strength analysis, reuse detection, breach monitoring
+- **Secure sharing**: Time-limited encrypted links for credential sharing
+
+## Tech Stack
+
+- **Web App**: Next.js 16, TypeScript, Tailwind CSS, Framer Motion
+- **Database**: PostgreSQL with Prisma ORM
+- **Auth**: JWT + bcrypt (12 rounds), session management
+- **Crypto**: AES-256-GCM encryption, PBKDF2 key derivation (600K iterations)
+- **Extension**: Chrome MV3 + Firefox MV2 with multi-browser build system
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+- Node.js 18+
+- PostgreSQL database
+
+### Setup
 
 ```bash
+# Clone
+git clone https://github.com/Mehulpython/alopen.git
+cd alopen
+
+# Install
+npm install
+
+# Configure
+cp .env.example .env
+# Edit .env with your database URL and JWT secret
+
+# Database
+npx prisma migrate dev
+
+# Run
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Browser Extension
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cd extension
+node build.js          # Build Chrome + Firefox
+node build.js chrome   # Chrome only
+```
 
-## Learn More
+Load `extension/dist/chrome/` as unpacked extension in Chrome.
 
-To learn more about Next.js, take a look at the following resources:
+## Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+alopen/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx              # Landing page
+│   │   ├── login/page.tsx        # Login
+│   │   ├── signup/page.tsx       # Signup (2-step)
+│   │   ├── dashboard/page.tsx    # Vault dashboard
+│   │   └── api/v1/
+│   │       ├── auth/             # Signup, login, logout, me
+│   │       ├── credentials/      # CRUD + share
+│   │       ├── generate/         # Credential generation
+│   │       ├── vault/            # Vault management
+│   │       └── aliases/          # Email aliases
+│   └── lib/
+│       ├── auth.ts               # JWT auth + session
+│       ├── crypto.ts             # AES-256-GCM encryption
+│       └── db.ts                 # Prisma client
+├── extension/
+│   ├── src/
+│   │   ├── background/           # Service worker
+│   │   ├── content/              # Form detector + autofill
+│   │   ├── popup/                # Extension popup UI
+│   │   └── lib/                  # Config + utilities
+│   ├── build.js                  # Multi-browser build
+│   └── manifest.json             # Chrome MV3
+└── prisma/
+    └── schema.prisma             # Database schema (15 models)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## API Endpoints
 
-## Deploy on Vercel
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | /api/v1/auth/signup | No | Create account |
+| POST | /api/v1/auth/login | No | Login |
+| POST | /api/v1/auth/logout | Yes | Logout |
+| GET | /api/v1/auth/me | Yes | Current user |
+| POST | /api/v1/credentials/create | Yes | Create credential |
+| GET | /api/v1/credentials/list | Yes | List credentials |
+| GET | /api/v1/credentials/[id] | Yes | Get credential |
+| PATCH | /api/v1/credentials/[id] | Yes | Update credential |
+| DELETE | /api/v1/credentials/[id] | Yes | Delete credential |
+| POST | /api/v1/credentials/share | Yes | Share via temp link |
+| POST | /api/v1/generate | No | Generate credentials |
+| GET | /api/v1/vault | Yes | List vaults |
+| GET | /api/v1/aliases | Yes | List email aliases |
+| POST | /api/v1/aliases | Yes | Create email alias |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Security
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- All credentials encrypted with AES-256-GCM before database storage
+- PBKDF2 key derivation with 600K iterations
+- bcrypt password hashing with 12 rounds
+- JWT tokens with server-side session validation
+- No credentials logged or returned in error responses
+
+## License
+
+MIT

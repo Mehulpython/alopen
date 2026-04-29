@@ -1,0 +1,159 @@
+/* ═══════════════════════════════════════════════════════════════
+   ALOPEN — Overlay Styles (Content Script CSS)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Slide Animations ──────────────────────────────────────── */
+
+@keyframes alopen-slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes alopen-slide-out {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes alopen-pop-in {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ─── Credential Panel ──────────────────────────────────────── */
+
+#alopen-panel {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 2147483647;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+  animation: alopen-pop-in 0.3s ease-out;
+}
+
+.alopen-panel-inner {
+  width: 340px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(124, 58, 237, 0.1);
+  overflow: hidden;
+}
+
+.alopen-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #7c3aed, #ec4899);
+  color: white;
+}
+
+.alopen-panel-logo {
+  font-size: 20px;
+}
+
+.alopen-panel-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.alopen-panel-subtitle {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.alopen-panel-close {
+  margin-left: auto;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.alopen-panel-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.alopen-panel-body {
+  padding: 12px 16px;
+}
+
+.alopen-field-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.alopen-field-row:last-child {
+  border-bottom: none;
+}
+
+.alopen-field-row label {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.alopen-field-row code {
+  font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 13px;
+  color: #1e293b;
+  word-break: break-all;
+}
+
+.alopen-password {
+  color: #7c3aed !important;
+}
+
+.alopen-panel-footer {
+  padding: 10px 16px;
+  background: #f8fafc;
+  font-size: 12px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+/* ─── Alopen Button (on form fields) ────────────────────────── */
+
+.alopen-btn {
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.alopen-btn:hover {
+  transform: scale(1.15) !important;
+}
+
+.alopen-btn:active {
+  transform: scale(0.95) !important;
+}

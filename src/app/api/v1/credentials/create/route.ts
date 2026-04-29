@@ -1,12 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { authenticateRequest } from '@/lib/auth';
-import { generatePassword, generateUsername, passwordStrength } from '@/lib/crypto';
+import { generatePassword, generateUsername, passwordStrength, encrypt } from '@/lib/crypto';
+import { z } from 'zod';
+
+const createSchema = z.object({
+  siteName: z.string().min(1, 'Site name is required'),
+  siteUrl: z.string().min(1, 'Site URL is required'),
+  username: z.string().optional(),
+  password: z.string().optional(),
+  email: z.string().optional(),
+  autoGenerate: z.boolean().optional(),
+  siteCategory: z.string().optional(),
+});
 
 /**
  * POST /api/v1/credentials/create
- * Create a new credential (either manually or auto-generated)
- * Body: { siteName, siteUrl, username?, password?, email?, autoGenerate? }
+ * Create a new credential (auto-generated or manual)
+ * All sensitive fields are AES-256-GCM encrypted before storage
  */
 export async function POST(request: NextRequest) {
   const auth = await authenticateRequest(request);
@@ -16,11 +27,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { siteName, siteUrl, username, password, email, autoGenerate = false } = body;
-
-    if (!siteName || !siteUrl) {
-      return NextResponse.json({ error: 'siteName and siteUrl are required' }, { status: 400 });
-    }
+    const data = createSchema.parse(body);
 
     // Find or create default vault
     let vault = await prisma.vault.findFirst({
@@ -33,19 +40,29 @@ export async function POST(request: NextRequest) {
     }
 
     // Auto-generate credentials if requested
-    const finalUsername = autoGenerate ? generateUsername() : (username || generateUsername());
-    const finalPassword = autoGenerate ? generatePassword(20) : (password || generatePassword(20));
+    const autoGenerate = data.autoGenerate ?? false;
+    const rawUsername = autoGenerate ? generateUsername() : (data.username || generateUsername());
+    const rawPassword = autoGenerate ? generatePassword(20) : (data.password || generatePassword(20));
+    const rawEmail = data.email || null;
+
+    // Encrypt all sensitive fields before storage
+    const encryptedUsername = encrypt(rawUsername);
+    const encryptedPassword = encrypt(rawPassword);
+    const encryptedEmail = rawEmail ? encrypt(rawEmail) : null;
+
+    const strength = passwordStrength(rawPassword);
 
     const credential = await prisma.credential.create({
       data: {
         vaultId: vault.id,
         userId: auth.user.id,
-        siteName,
-        siteUrl,
-        username: finalUsername,
-        password: finalPassword,
-        email: email || null,
-        strength: passwordStrength(finalPassword),
+        siteName: data.siteName,
+        siteUrl: data.siteUrl,
+        siteCategory: data.siteCategory || null,
+        username: encryptedUsername,
+        password: encryptedPassword,
+        email: encryptedEmail,
+        strength,
       },
     });
 
@@ -55,7 +72,7 @@ export async function POST(request: NextRequest) {
         userId: auth.user.id,
         action: 'credential.created',
         resource: credential.id,
-        metadata: { siteName, autoGenerate },
+        metadata: { siteName: data.siteName, autoGenerate },
       },
     });
 
@@ -65,14 +82,17 @@ export async function POST(request: NextRequest) {
         id: credential.id,
         siteName: credential.siteName,
         siteUrl: credential.siteUrl,
-        username: credential.username,
-        password: credential.password,
-        email: credential.email,
+        username: rawUsername,       // Return plaintext for immediate use
+        password: rawPassword,       // Return plaintext for immediate use
+        email: rawEmail,
         strength: credential.strength,
         createdAt: credential.createdAt,
       },
     }, { status: 201 });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
+    }
     console.error('Credential create error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

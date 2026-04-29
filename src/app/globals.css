@@ -11,6 +11,17 @@
   --border: #E2E8F0;
 }
 
+[data-theme="dark"] {
+  --brand: #A78BFA;
+  --brand-light: #C4B5FD;
+  --brand-dark: #7C3AED;
+  --bg: #0F172A;
+  --fg: #F1F5F9;
+  --muted: #94A3B8;
+  --card: #1E293B;
+  --border: #334155;
+}
+
 body {
   font-family: system-ui, -apple-system, sans-serif;
   color: var(--fg);
@@ -30,6 +41,11 @@ body {
   border: 1px solid rgba(124, 58, 237, 0.1);
 }
 
+[data-theme="dark"] .glass {
+  background: rgba(30, 41, 59, 0.8);
+  border: 1px solid rgba(124, 58, 237, 0.2);
+}
+
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
@@ -38,4 +54,9 @@ body {
 @keyframes pulse-glow {
   0%, 100% { box-shadow: 0 0 20px rgba(124, 58, 237, 0.2); }
   50% { box-shadow: 0 0 40px rgba(124, 58, 237, 0.4); }
+}
+
+/* Smooth transitions for theme switch */
+body, nav, header, footer, section {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { hashPassword, createSession } from '@/lib/auth';
-import { generateSalt, generateKey } from '@/lib/crypto';
+import { generateSalt, generateKey, encrypt } from '@/lib/crypto';
 import { z } from 'zod';
 
 const signupSchema = z.object({
@@ -30,7 +30,8 @@ export async function POST(request: NextRequest) {
 
     const passwordHash = await hashPassword(data.password);
     const masterKeySalt = generateSalt();
-    const vaultKey = generateKey().toString('hex');
+    const vaultKeyRaw = generateKey().toString('hex');
+    const encryptedKey = encrypt(vaultKeyRaw); // Encrypt vault key with server key
 
     // Create user + default vault in transaction
     const user = await prisma.user.create({
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
         passwordHash,
         displayName: data.displayName || data.username,
         masterKeySalt,
+        encryptedKey,
         vault: {
           create: {
             name: 'Personal',

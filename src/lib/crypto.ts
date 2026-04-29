@@ -1,7 +1,7 @@
 /**
  * Alopen Encryption Utilities
  * AES-256-GCM for credential encryption
- * Argon2id-based key derivation from master password
+ * PBKDF2 key derivation from master password
  */
 
 import crypto from 'crypto';
@@ -11,18 +11,27 @@ const IV_LENGTH = 16;
 const TAG_LENGTH = 16;
 const SALT_LENGTH = 32;
 
+// Server-side encryption key (for API route encryption)
+const SERVER_KEY = process.env.ENCRYPTION_KEY || 'alopen-dev-key-32-chars-change!!';
+
+function getServerKey(): Buffer {
+  // Derive a consistent 32-byte key from the server key string
+  return crypto.createHash('sha256').update(SERVER_KEY).digest();
+}
+
 /**
  * Encrypt plaintext with AES-256-GCM
  */
-export function encrypt(plaintext: string, key: Buffer): string {
+export function encrypt(plaintext: string): string {
+  const key = getServerKey();
   const iv = crypto.randomBytes(IV_LENGTH);
   const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
-  
+
   let encrypted = cipher.update(plaintext, 'utf8', 'hex');
   encrypted += cipher.final('hex');
-  
+
   const tag = cipher.getAuthTag();
-  
+
   // Format: iv:tag:encrypted
   return `${iv.toString('hex')}:${tag.toString('hex')}:${encrypted}`;
 }
@@ -30,20 +39,21 @@ export function encrypt(plaintext: string, key: Buffer): string {
 /**
  * Decrypt ciphertext encrypted with AES-256-GCM
  */
-export function decrypt(ciphertext: string, key: Buffer): string {
+export function decrypt(ciphertext: string): string {
+  const key = getServerKey();
   const parts = ciphertext.split(':');
   if (parts.length !== 3) throw new Error('Invalid ciphertext format');
-  
+
   const iv = Buffer.from(parts[0], 'hex');
   const tag = Buffer.from(parts[1], 'hex');
   const encrypted = parts[2];
-  
+
   const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
   decipher.setAuthTag(tag);
-  
+
   let decrypted = decipher.update(encrypted, 'hex', 'utf8');
   decrypted += decipher.final('utf8');
-  
+
   return decrypted;
 }
 
@@ -106,4 +116,19 @@ export function passwordStrength(password: string): number {
   if (/[^a-zA-Z0-9]/.test(password)) score += 10;
   if (password.length >= 20) score += 10;
   return Math.min(100, score);
+}
+
+/**
+ * Check if a string is encrypted (has iv:tag:ciphertext format)
+ */
+export function isEncrypted(value: string): boolean {
+  const parts = value.split(':');
+  return parts.length === 3 && parts[0].length === 32 && parts[1].length === 32;
+}
+
+/**
+ * Generate a secure share token
+ */
+export function generateShareToken(): string {
+  return crypto.randomBytes(32).toString('hex');
 }

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alopen Settings</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+    }
+    h1 span {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f8fafc;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-label {
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .setting-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    /* Toggle Switch */
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      cursor: pointer;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle .slider {
+      position: absolute;
+      inset: 0;
+      background: #e2e8f0;
+      border-radius: 24px;
+      transition: background 0.3s;
+    }
+    .toggle .slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.3s;
+    }
+    .toggle input:checked + .slider {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+    }
+    .toggle input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+    .slider-input {
+      width: 80px;
+      padding: 6px 10px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 14px;
+      text-align: center;
+      outline: none;
+    }
+    .slider-input:focus {
+      border-color: #7c3aed;
+    }
+    .btn {
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: white;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-danger {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+    .btn-danger:hover { background: #fee2e2; }
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .saved-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #10b981;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .version {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">🔑</div>
+    <h1><span>Alopen</span> Settings</h1>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ Autofill Behavior</h2>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Auto-fill login forms</div>
+        <div class="setting-desc">Automatically fill saved credentials when detected</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="autoFill" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Auto-submit after filling</div>
+        <div class="setting-desc">Submit the form immediately after filling (not recommended)</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="autoSubmit">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Show notifications</div>
+        <div class="setting-desc">Display notifications for form detection and filling</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="showNotifications" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔐 Password Generation</h2>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Default password length</div>
+        <div class="setting-desc">Length of generated passwords (8-64 characters)</div>
+      </div>
+      <input type="number" id="passwordLength" class="slider-input" min="8" max="64" value="20">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔌 Connection</h2>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">API Server</div>
+        <div class="setting-desc">Alopen backend URL</div>
+      </div>
+      <span style="font-size:13px;color:#7c3aed;font-weight:500;">http://localhost:3002</span>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label" id="connection-status">Checking connection...</div>
+        <div class="setting-desc">Server status</div>
+      </div>
+      <span id="connection-dot" style="font-size:20px;">🔄</span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="save-btn">Save Settings</button>
+    <button class="btn btn-danger" id="clear-btn">Clear All Data</button>
+  </div>
+
+  <div class="version">Alopen Extension v1.0.0</div>
+  <div class="saved-toast" id="toast">✅ Settings saved!</div>
+
+  <script type="module">
+    import { getSettings, saveSettings, clearAuth } from '../lib/config.js';
+
+    async function init() {
+      const settings = await getSettings();
+
+      document.getElementById('autoFill').checked = settings.autoFill;
+      document.getElementById('autoSubmit').checked = settings.autoSubmit;
+      document.getElementById('showNotifications').checked = settings.showNotifications;
+      document.getElementById('passwordLength').value = settings.passwordLength;
+
+      // Check connection
+      try {
+        const res = await fetch('http://localhost:3002/api/v1/auth/me');
+        const dot = document.getElementById('connection-dot');
+        const status = document.getElementById('connection-status');
+        dot.textContent = '🟢';
+        status.textContent = 'Connected';
+      } catch {
+        document.getElementById('connection-dot').textContent = '🔴';
+        document.getElementById('connection-status').textContent = 'Not connected';
+      }
+
+      // Save
+      document.getElementById('save-btn').addEventListener('click', async () => {
+        const newSettings = {
+          autoFill: document.getElementById('autoFill').checked,
+          autoSubmit: document.getElementById('autoSubmit').checked,
+          showNotifications: document.getElementById('showNotifications').checked,
+          passwordLength: parseInt(document.getElementById('passwordLength').value) || 20,
+        };
+        await saveSettings(newSettings);
+
+        const toast = document.getElementById('toast');
+        toast.style.display = 'block';
+        setTimeout(() => toast.style.display = 'none', 2000);
+      });
+
+      // Clear
+      document.getElementById('clear-btn').addEventListener('click', async () => {
+        if (confirm('Clear all Alopen data? This will log you out and remove all saved data.')) {
+          await chrome.storage.local.clear();
+          alert('All data cleared. Please reload the extension.');
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

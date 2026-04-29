@@ -7,8 +7,19 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from './db';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'alopen-dev-secret';
+const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+
+function getJwtSecret(): string {
+  if (!JWT_SECRET) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_SECRET environment variable is required in production');
+    }
+    console.warn('[Alopen] WARNING: Using dev JWT secret. Set JWT_SECRET in production.');
+    return 'alopen-dev-secret';
+  }
+  return JWT_SECRET;
+}
 
 export interface AuthToken {
   userId: string;
@@ -17,7 +28,7 @@ export interface AuthToken {
 }
 
 /**
- * Hash a password with bcrypt
+ * Hash a password with bcrypt (12 rounds)
  */
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
@@ -34,7 +45,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
  * Generate a JWT token
  */
 export function generateToken(payload: AuthToken): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' as any });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN as any });
 }
 
 /**
@@ -42,7 +53,7 @@ export function generateToken(payload: AuthToken): string {
  */
 export function verifyToken(token: string): AuthToken | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as AuthToken;
+    return jwt.verify(token, getJwtSecret()) as AuthToken;
   } catch {
     return null;
   }
@@ -103,6 +114,12 @@ export async function authenticateRequest(request: Request): Promise<{
   const payload = verifyToken(token);
   if (!payload) {
     return { success: false, error: 'Invalid or expired token' };
+  }
+
+  // Also verify session exists in DB (not revoked)
+  const session = await prisma.session.findUnique({ where: { token } });
+  if (!session || session.expiresAt < new Date()) {
+    return { success: false, error: 'Session expired' };
   }
 
   const user = await prisma.user.findUnique({
