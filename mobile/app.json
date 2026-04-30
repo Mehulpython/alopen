@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Alopen",
+    "slug": "alopen",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "alopen",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#7c3aed"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "io.alopen.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Alopen uses Face ID to securely unlock your vault"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#7c3aed"
+      },
+      "package": "io.alopen.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Alopen to use Face ID to unlock your vault."
+        }
+      ]
+    ],
+    "extra": {
+      "apiUrl": "http://localhost:3002/api/v1"
+    }
+  }
+}

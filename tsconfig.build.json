@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": ["mobile/**", "extension/**", "node_modules"]
+}

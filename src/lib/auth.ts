@@ -3,6 +3,7 @@
  * JWT-based auth with secure password hashing
  */
 
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from './db';
@@ -45,7 +46,11 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
  * Generate a JWT token
  */
 export function generateToken(payload: AuthToken): string {
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN as any });
+  return jwt.sign(
+    { ...payload, jti: crypto.randomUUID() },
+    getJwtSecret(),
+    { expiresIn: JWT_EXPIRES_IN as any }
+  );
 }
 
 /**
